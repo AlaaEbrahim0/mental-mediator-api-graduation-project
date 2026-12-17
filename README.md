@@ -24,7 +24,7 @@ This repository contains the backend API and supporting application, domain, and
 ## Engineering highlights
 
 - **Layered architecture:** Clean/Onion Architecture with separation between API, Application, Domain, Infrastructure, and Shared projects.
-- **Authentication and authorization:** ASP.NET Core Identity, JWT bearer authentication, Google sign-in, and role-based access.
+- **Authentication and authorization:** ASP.NET Core Identity, JWT bearer authentication, and role-based access.
 - **Appointment scheduling:** Weekly doctor availability, time-off periods, consultation durations, and slot calculation that accounts for existing appointments.
 - **Real-time communication:** SignalR hubs for chat and in-app notifications.
 - **Community features:** Posts, comments, replies, reactions, audience rules, anonymous publishing, and content moderation integration.
@@ -33,22 +33,13 @@ This repository contains the backend API and supporting application, domain, and
 - **Reliability and validation:** FluentValidation, a Result pattern for operation outcomes, centralized exception handling, and structured logging.
 - **Delivery:** Docker support and GitHub Actions workflows for build, test, and deployment.
 
-## Open-source recognition
-
-A C# contribution to this repository was **selected for inclusion in the [XERJ Corpus Hub](https://hub.xerj.org/contributors/AlaaEbrahim0)**, a public code reference corpus used by AI coding agents.
-
-The selected contribution covers **22 files and 1,066 lines** across the Infrastructure, Application, and API layers, focused on security hardening and configuration improvements. Inclusion is published with author attribution and MIT licence clearance.
-
-This is recognition of a selected contribution—not a certification or code-quality award.  
-[View the XERJ contributor profile](https://hub.xerj.org/contributors/AlaaEbrahim0).
-
 ## Technology stack
 
 | Area | Technologies |
 |---|---|
 | Backend | C#, ASP.NET Core 8 Web API |
 | Data | Entity Framework Core 8, SQL Server |
-| Identity & security | ASP.NET Core Identity, JWT, Google Authentication |
+| Identity & security | ASP.NET Core Identity, JWT bearer auth, role-based authorization |
 | Real-time | SignalR |
 | Validation & mapping | FluentValidation, AutoMapper |
 | Integrations | Cloudinary, Resend / SMTP, News API, external ML services |
@@ -75,7 +66,7 @@ Key design practices include dependency inversion, constructor injection, reposi
 
 ### Prerequisites
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- .NET SDK 8.0.426, the version pinned in `global.json` (roll-forward `latestFeature`)
 - SQL Server 2019 or later
 - Git
 
@@ -98,12 +89,15 @@ Some integrations (email, Cloudinary, news, and ML services) require their own c
 
    Keep real credentials in local environment configuration or user secrets. **Never commit secrets.**
 
-3. Restore dependencies and apply database migrations:
+3. Restore dependencies, restore the pinned EF Core tool, and apply database migrations:
 
    ```bash
    dotnet restore
-   dotnet ef database update --project Infrastructure --startup-project API
+   dotnet tool restore
+   ASPNETCORE_ENVIRONMENT=Development dotnet ef database update --project Infrastructure --startup-project API
    ```
+
+   `dotnet tool restore` installs the `dotnet-ef` version pinned in the root `dotnet-tools.json`. Set `ASPNETCORE_ENVIRONMENT=Development` for the EF command: the API loads `.env` only in Development, and without it the migration runs against `appsettings.json` instead of `appsettings.Development.json`.
 
 4. Start the API:
 
@@ -129,7 +123,7 @@ Core API areas include authentication, profiles, doctor scheduling, appointments
 
 The repository includes a multi-stage Docker build and a GitHub Actions workflow. The workflow restores dependencies, builds the solution, runs tests, and supports publishing/deployment to the configured hosting environment.
 
-Deployment credentials and production configuration are supplied through GitHub Actions secrets and are not stored in the repository.
+Production credentials are supplied through GitHub Actions secrets and are not committed. Local development values go in `.env` (gitignored, created from `.env.example`); the committed `appsettings.Development.json` holds local development defaults only.
 
 ## License
 
